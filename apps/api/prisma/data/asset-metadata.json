@@ -1,0 +1,128 @@
+{
+  "_note": "Curated, non-market metadata (display name, official website, neutral description). Contains NO price, market cap, supply or dominance figures, because Binance does not provide them. Extend this file only with verified facts; entries are applied at ingestion time and flagged as metadataSource=curated.",
+  "BTC": {
+    "name": "Bitcoin",
+    "website": "https://bitcoin.org",
+    "description": "Bitcoin is the first decentralized digital currency, secured by proof-of-work and a fixed issuance schedule."
+  },
+  "ETH": {
+    "name": "Ethereum",
+    "website": "https://ethereum.org",
+    "description": "Ethereum is a programmable blockchain that executes smart contracts on the Ethereum Virtual Machine."
+  },
+  "BNB": {
+    "name": "BNB",
+    "website": "https://www.bnbchain.org",
+    "description": "BNB is the native asset of BNB Chain, used for fees and network services."
+  },
+  "SOL": {
+    "name": "Solana",
+    "website": "https://solana.com",
+    "description": "Solana is a high-throughput layer-1 blockchain using a proof-of-history clock combined with proof-of-stake."
+  },
+  "XRP": {
+    "name": "XRP",
+    "website": "https://xrpl.org",
+    "description": "XRP is the native asset of the XRP Ledger, a payment-focused distributed ledger."
+  },
+  "ADA": {
+    "name": "Cardano",
+    "website": "https://cardano.org",
+    "description": "Cardano is a proof-of-stake blockchain platform built around peer-reviewed research."
+  },
+  "DOGE": {
+    "name": "Dogecoin",
+    "website": "https://dogecoin.com",
+    "description": "Dogecoin is a proof-of-work cryptocurrency derived from Litecoin with an inflationary issuance schedule."
+  },
+  "AVAX": {
+    "name": "Avalanche",
+    "website": "https://www.avax.network",
+    "description": "Avalanche is a proof-of-stake platform composed of multiple interoperable chains."
+  },
+  "TRX": {
+    "name": "TRON",
+    "website": "https://tron.network",
+    "description": "TRON is a proof-of-stake blockchain focused on content and decentralized applications."
+  },
+  "LINK": {
+    "name": "Chainlink",
+    "website": "https://chain.link",
+    "description": "Chainlink provides decentralized oracle networks that deliver external data to smart contracts."
+  },
+  "DOT": {
+    "name": "Polkadot",
+    "website": "https://polkadot.network",
+    "description": "Polkadot is a proof-of-stake protocol connecting heterogeneous blockchains through a shared security model."
+  },
+  "MATIC": {
+    "name": "Polygon",
+    "website": "https://polygon.technology",
+    "description": "Polygon is a scaling ecosystem for Ethereum-compatible networks."
+  },
+  "LTC": {
+    "name": "Litecoin",
+    "website": "https://litecoin.org",
+    "description": "Litecoin is a proof-of-work cryptocurrency based on a scrypt hash function with faster block times than Bitcoin."
+  },
+  "BCH": {
+    "name": "Bitcoin Cash",
+    "website": "https://bch.info",
+    "description": "Bitcoin Cash is a proof-of-work cryptocurrency forked from Bitcoin with larger block capacity."
+  },
+  "XLM": {
+    "name": "Stellar",
+    "website": "https://stellar.org",
+    "description": "Stellar is an open payment network for issuing and transferring digital assets."
+  },
+  "ATOM": {
+    "name": "Cosmos",
+    "website": "https://cosmos.network",
+    "description": "Cosmos is an ecosystem of interoperable proof-of-stake blockchains built with the Cosmos SDK."
+  },
+  "UNI": {
+    "name": "Uniswap",
+    "website": "https://uniswap.org",
+    "description": "UNI is the governance token of the Uniswap decentralized exchange protocol."
+  },
+  "ETC": {
+    "name": "Ethereum Classic",
+    "website": "https://ethereumclassic.org",
+    "description": "Ethereum Classic is a proof-of-work blockchain that continued the original Ethereum chain after the 2016 fork."
+  },
+  "FIL": {
+    "name": "Filecoin",
+    "website": "https://filecoin.io",
+    "description": "Filecoin is a decentralized storage network with cryptographic proofs of stored data."
+  },
+  "NEAR": {
+    "name": "NEAR Protocol",
+    "website": "https://near.org",
+    "description": "NEAR is a sharded proof-of-stake blockchain designed for low-cost smart contracts."
+  },
+  "APT": {
+    "name": "Aptos",
+    "website": "https://aptosfoundation.org",
+    "description": "Aptos is a proof-of-stake layer-1 blockchain using the Move programming language."
+  },
+  "ARB": {
+    "name": "Arbitrum",
+    "website": "https://arbitrum.io",
+    "description": "ARB is the governance token of the Arbitrum optimistic rollup ecosystem."
+  },
+  "OP": {
+    "name": "Optimism",
+    "website": "https://optimism.io",
+    "description": "OP is the governance token of the Optimism rollup ecosystem."
+  },
+  "SUI": {
+    "name": "Sui",
+    "website": "https://sui.io",
+    "description": "Sui is a proof-of-stake layer-1 blockchain using an object-based data model."
+  },
+  "TON": {
+    "name": "Toncoin",
+    "website": "https://ton.org",
+    "description": "Toncoin is the native asset of The Open Network, a scalable proof-of-stake blockchain."
+  }
+}

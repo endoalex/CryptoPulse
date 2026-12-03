@@ -1,0 +1,700 @@
+// CryptoPulse — Prisma schema
+// Financial values use NUMERIC via Prisma Decimal. Never floats.
+// All timestamps are UTC (PostgreSQL timestamptz).
+
+generator client {
+  provider = "prisma-client-js"
+}
+
+datasource db {
+  provider = "postgresql"
+  url      = env("DATABASE_URL")
+}
+
+// ─────────────────────────────── enums ───────────────────────────────
+
+enum UserStatus {
+  ACTIVE
+  SUSPENDED
+  PENDING_VERIFICATION
+  DELETED
+}
+
+enum RoleName {
+  USER
+  DEVELOPER
+  ADMIN
+  SUPERADMIN
+}
+
+enum PlanTier {
+  FREE
+  STARTER
+  PRO
+  BUSINESS
+  ENTERPRISE
+}
+
+enum SubscriptionStatus {
+  ACTIVE
+  TRIALING
+  PAST_DUE
+  CANCELED
+  EXPIRED
+  INCOMPLETE
+}
+
+enum ApiKeyStatus {
+  ACTIVE
+  REVOKED
+  EXPIRED
+}
+
+enum PaymentStatus {
+  PENDING
+  SUCCEEDED
+  FAILED
+  REFUNDED
+  CANCELED
+}
+
+enum InvoiceStatus {
+  DRAFT
+  OPEN
+  PAID
+  VOID
+  UNCOLLECTIBLE
+}
+
+enum ProviderStatus {
+  HEALTHY
+  DEGRADED
+  DOWN
+  DISABLED
+}
+
+enum CandleInterval {
+  M1
+  M5
+  M15
+  M30
+  H1
+  H4
+  D1
+  W1
+}
+
+enum NotificationType {
+  SYSTEM
+  PRICE_ALERT
+  BILLING
+  SECURITY
+  USAGE
+}
+
+enum CollectionRunStatus {
+  RUNNING
+  SUCCESS
+  PARTIAL
+  FAILED
+}
+
+// ─────────────────────────────── identity ───────────────────────────────
+
+model User {
+  id            String     @id @default(cuid())
+  email         String     @unique
+  passwordHash  String?
+  emailVerified Boolean    @default(false)
+  status        UserStatus @default(PENDING_VERIFICATION)
+  displayName   String?
+  avatarUrl     String?
+  isDeveloper   Boolean    @default(false)
+  lastLoginAt   DateTime?
+  failedLogins  Int        @default(0)
+  lockedUntil   DateTime?
+  createdAt     DateTime   @default(now())
+  updatedAt     DateTime   @updatedAt
+
+  profile       UserProfile?
+  roles         UserRole[]
+  sessions      Session[]
+  oauthAccounts OAuthAccount[]
+  emailTokens   EmailVerificationToken[]
+  resetTokens   PasswordResetToken[]
+  apiKeys       ApiKey[]
+  subscriptions Subscription[]
+  payments      Payment[]
+  invoices      Invoice[]
+  favorites     Favorite[]
+  watchlists    Watchlist[]
+  notifications Notification[]
+  auditLogs     AuditLog[]          @relation("AuditActor")
+  usageDays     ApiUsageDaily[]
+
+  @@index([status])
+  @@index([createdAt])
+}
+
+model UserProfile {
+  id        String   @id @default(cuid())
+  userId    String   @unique
+  user      User     @relation(fields: [userId], references: [id], onDelete: Cascade)
+  country   String?
+  timezone  String   @default("UTC")
+  company   String?
+  website   String?
+  bio       String?
+  theme     String   @default("system")
+  baseCurrency String @default("USD")
+  marketingOptIn Boolean @default(false)
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+}
+
+model Role {
+  id          String       @id @default(cuid())
+  name        RoleName     @unique
+  description String?
+  permissions Permission[]
+  users       UserRole[]
+  createdAt   DateTime     @default(now())
+}
+
+model Permission {
+  id     String @id @default(cuid())
+  key    String @unique
+  label  String
+  roles  Role[]
+}
+
+model UserRole {
+  userId     String
+  roleId     String
+  assignedAt DateTime @default(now())
+  user       User     @relation(fields: [userId], references: [id], onDelete: Cascade)
+  role       Role     @relation(fields: [roleId], references: [id], onDelete: Cascade)
+
+  @@id([userId, roleId])
+  @@index([roleId])
+}
+
+model Session {
+  id               String   @id @default(cuid())
+  userId           String
+  user             User     @relation(fields: [userId], references: [id], onDelete: Cascade)
+  refreshTokenHash String   @unique
+  userAgent        String?
+  ip               String?
+  expiresAt        DateTime
+  revokedAt        DateTime?
+  createdAt        DateTime @default(now())
+  lastUsedAt       DateTime @default(now())
+
+  @@index([userId])
+  @@index([expiresAt])
+}
+
+model OAuthAccount {
+  id             String   @id @default(cuid())
+  userId         String
+  user           User     @relation(fields: [userId], references: [id], onDelete: Cascade)
+  provider       String
+  providerUserId String
+  email          String?
+  createdAt      DateTime @default(now())
+
+  @@unique([provider, providerUserId])
+  @@index([userId])
+}
+
+model EmailVerificationToken {
+  id        String   @id @default(cuid())
+  userId    String
+  user      User     @relation(fields: [userId], references: [id], onDelete: Cascade)
+  tokenHash String   @unique
+  expiresAt DateTime
+  usedAt    DateTime?
+  createdAt DateTime @default(now())
+
+  @@index([userId])
+}
+
+model PasswordResetToken {
+  id        String   @id @default(cuid())
+  userId    String
+  user      User     @relation(fields: [userId], references: [id], onDelete: Cascade)
+  tokenHash String   @unique
+  expiresAt DateTime
+  usedAt    DateTime?
+  createdAt DateTime @default(now())
+
+  @@index([userId])
+}
+
+// ─────────────────────────────── market reference data ───────────────────────────────
+
+model Exchange {
+  id           String   @id @default(cuid())
+  slug         String   @unique
+  name         String
+  status       ProviderStatus @default(DISABLED)
+  country      String?
+  websiteUrl   String?
+  logoUrl      String?
+  // Provenance: which provider adapter backs this exchange
+  providerKey  String?
+  isEnabled    Boolean  @default(false)
+  createdAt    DateTime @default(now())
+  updatedAt    DateTime @updatedAt
+
+  tradingPairs TradingPair[]
+  providerSources ProviderSource[]
+  healthChecks ProviderHealth[]
+}
+
+model Asset {
+  id            String   @id @default(cuid())
+  symbol        String   @unique
+  name          String
+  slug          String   @unique
+  logoUrl       String?
+  description   String?
+  websiteUrl    String?
+  // Metadata provenance: null when unverified/unavailable. Never fabricated.
+  metadataSource String?
+  metadataUpdatedAt DateTime?
+  isStablecoin  Boolean  @default(false)
+  createdAt     DateTime @default(now())
+  updatedAt     DateTime @updatedAt
+
+  basePairs     TradingPair[] @relation("BaseAsset")
+  quotePairs    TradingPair[] @relation("QuoteAsset")
+  favorites     Favorite[]
+  watchlistItems WatchlistItem[]
+  trending      TrendingScore[]
+  statistics    MarketStatistic[]
+
+  @@index([name])
+}
+
+model TradingPair {
+  id            String   @id @default(cuid())
+  exchangeId    String
+  exchange      Exchange @relation(fields: [exchangeId], references: [id], onDelete: Cascade)
+  // Exchange-native symbol, e.g. BTCUSDT
+  exchangeSymbol String
+  baseAssetId   String
+  baseAsset     Asset    @relation("BaseAsset", fields: [baseAssetId], references: [id])
+  quoteAssetId  String
+  quoteAsset    Asset    @relation("QuoteAsset", fields: [quoteAssetId], references: [id])
+  status        String   @default("TRADING")
+  isSpotTradingAllowed Boolean @default(true)
+  pricePrecision Int     @default(8)
+  quantityPrecision Int  @default(8)
+  minNotional   Decimal? @db.Decimal(30, 12)
+  tickSize      Decimal? @db.Decimal(30, 12)
+  stepSize      Decimal? @db.Decimal(30, 12)
+  createdAt     DateTime @default(now())
+  updatedAt     DateTime @updatedAt
+
+  priceSnapshots PriceSnapshot[]
+  candles        OHLCVCandle[]
+  statistics     MarketStatistic[]
+  recentTrades   RecentTrade[]
+  orderBooks     OrderBookSnapshot[]
+
+  @@unique([exchangeId, exchangeSymbol])
+  @@index([baseAssetId])
+  @@index([quoteAssetId])
+  @@index([status])
+}
+
+model MarketStatistic {
+  id             String   @id @default(cuid())
+  tradingPairId  String
+  tradingPair    TradingPair @relation(fields: [tradingPairId], references: [id], onDelete: Cascade)
+  assetId        String?
+  asset          Asset?   @relation(fields: [assetId], references: [id])
+  providerKey    String
+  lastPrice      Decimal  @db.Decimal(30, 12)
+  priceChange    Decimal? @db.Decimal(30, 12)
+  priceChangePct Decimal? @db.Decimal(18, 8)
+  high24h        Decimal? @db.Decimal(30, 12)
+  low24h         Decimal? @db.Decimal(30, 12)
+  open24h        Decimal? @db.Decimal(30, 12)
+  volumeBase24h  Decimal? @db.Decimal(38, 12)
+  volumeQuote24h Decimal? @db.Decimal(38, 12)
+  weightedAvgPrice Decimal? @db.Decimal(30, 12)
+  tradeCount24h  Int?
+  // Capabilities the provider does not supply stay NULL (never 0)
+  marketCap      Decimal? @db.Decimal(38, 12)
+  circulatingSupply Decimal? @db.Decimal(38, 12)
+  rank           Int?
+  sourceTimestamp DateTime
+  ingestedAt     DateTime @default(now())
+
+  // One current 24h-statistics row per trading pair (upserted by ingestion).
+  // Historical price series live in PriceSnapshot + OHLCVCandle.
+  @@unique([tradingPairId])
+  @@index([assetId])
+  @@index([volumeQuote24h(sort: Desc)])
+  @@index([priceChangePct(sort: Desc)])
+  @@index([lastPrice])
+}
+
+model PriceSnapshot {
+  id            String   @id @default(cuid())
+  tradingPairId String
+  tradingPair   TradingPair @relation(fields: [tradingPairId], references: [id], onDelete: Cascade)
+  price         Decimal  @db.Decimal(30, 12)
+  providerKey   String
+  sourceTimestamp DateTime
+  ingestedAt    DateTime @default(now())
+
+  @@index([tradingPairId, ingestedAt(sort: Desc)])
+  @@index([ingestedAt])
+}
+
+model OHLCVCandle {
+  id            String   @id @default(cuid())
+  tradingPairId String
+  tradingPair   TradingPair @relation(fields: [tradingPairId], references: [id], onDelete: Cascade)
+  interval      CandleInterval
+  openTime      DateTime
+  closeTime     DateTime
+  open          Decimal  @db.Decimal(30, 12)
+  high          Decimal  @db.Decimal(30, 12)
+  low           Decimal  @db.Decimal(30, 12)
+  close         Decimal  @db.Decimal(30, 12)
+  volumeBase    Decimal  @db.Decimal(38, 12)
+  volumeQuote   Decimal  @db.Decimal(38, 12)
+  tradeCount    Int?
+  providerKey   String
+  ingestedAt    DateTime @default(now())
+
+  @@unique([tradingPairId, interval, openTime])
+  @@index([tradingPairId, interval, openTime(sort: Desc)])
+  @@index([openTime])
+}
+
+model RecentTrade {
+  id            String   @id @default(cuid())
+  tradingPairId String
+  tradingPair   TradingPair @relation(fields: [tradingPairId], references: [id], onDelete: Cascade)
+  exchangeTradeId BigInt
+  price         Decimal  @db.Decimal(30, 12)
+  quantity      Decimal  @db.Decimal(38, 12)
+  quoteQuantity Decimal? @db.Decimal(38, 12)
+  isBuyerMaker  Boolean
+  tradedAt      DateTime
+  ingestedAt    DateTime @default(now())
+
+  @@unique([tradingPairId, exchangeTradeId])
+  @@index([tradingPairId, tradedAt(sort: Desc)])
+}
+
+model OrderBookSnapshot {
+  id            String   @id @default(cuid())
+  tradingPairId String
+  tradingPair   TradingPair @relation(fields: [tradingPairId], references: [id], onDelete: Cascade)
+  bids          Json
+  asks          Json
+  lastUpdateId  BigInt
+  providerKey   String
+  sourceTimestamp DateTime
+  ingestedAt    DateTime @default(now())
+
+  @@index([tradingPairId, ingestedAt(sort: Desc)])
+}
+
+model ProviderSource {
+  id         String   @id @default(cuid())
+  key        String   @unique          // e.g. "binance"
+  displayName String
+  exchangeId String?
+  exchange   Exchange? @relation(fields: [exchangeId], references: [id])
+  baseUrl    String
+  wsUrl      String
+  isActive   Boolean  @default(false)
+  capabilities Json                  // { marketCap: false, dominance: false, ... }
+  rateLimitPerMinute Int @default(1200)
+  notes      String?
+  createdAt  DateTime @default(now())
+  updatedAt  DateTime @updatedAt
+}
+
+model ProviderHealth {
+  id          String   @id @default(cuid())
+  exchangeId  String?
+  exchange    Exchange? @relation(fields: [exchangeId], references: [id])
+  providerKey String
+  status      ProviderStatus
+  latencyMs   Int?
+  restOk      Boolean  @default(false)
+  wsConnected Boolean  @default(false)
+  error       String?
+  checkedAt   DateTime @default(now())
+
+  @@index([providerKey, checkedAt(sort: Desc)])
+}
+
+model TrendingScore {
+  id        String   @id @default(cuid())
+  assetId   String
+  asset     Asset    @relation(fields: [assetId], references: [id], onDelete: Cascade)
+  score     Decimal  @db.Decimal(18, 8)
+  volumeRank Int?
+  momentumRank Int?
+  methodology String
+  computedAt DateTime @default(now())
+
+  @@index([computedAt(sort: Desc), score(sort: Desc)])
+}
+
+model CollectionRun {
+  id          String   @id @default(cuid())
+  jobName     String
+  providerKey String
+  status      CollectionRunStatus
+  itemsProcessed Int   @default(0)
+  itemsFailed Int      @default(0)
+  durationMs  Int?
+  error       String?
+  startedAt   DateTime @default(now())
+  finishedAt  DateTime?
+
+  @@index([jobName, startedAt(sort: Desc)])
+}
+
+// ─────────────────────────────── API product ───────────────────────────────
+
+model ApiPlan {
+  id            String   @id @default(cuid())
+  slug          String   @unique
+  name          String
+  tier          PlanTier
+  description   String?
+  // All commercial values live in the database — never hardcoded in code.
+  priceMonthly  Decimal  @db.Decimal(12, 2)
+  priceYearly   Decimal  @db.Decimal(12, 2)
+  currency      String   @default("USD")
+  monthlyQuota  Int
+  rateLimitPerMinute Int
+  maxApiKeys    Int      @default(2)
+  historicalDays Int     @default(7)
+  wsConcurrentStreams Int @default(0)
+  allowWebsocket Boolean @default(false)
+  allowAdvancedStats Boolean @default(false)
+  isPublic      Boolean  @default(true)
+  isActive      Boolean  @default(true)
+  sortOrder     Int      @default(0)
+  features      Json
+  createdAt     DateTime @default(now())
+  updatedAt     DateTime @updatedAt
+
+  subscriptions Subscription[]
+  apiKeys       ApiKey[]
+}
+
+model ApiKey {
+  id          String   @id @default(cuid())
+  userId      String
+  user        User     @relation(fields: [userId], references: [id], onDelete: Cascade)
+  planId      String?
+  plan        ApiPlan? @relation(fields: [planId], references: [id])
+  name        String
+  // Public identifier embedded in the key prefix, e.g. cp_live_<prefix>_<secret>
+  prefix      String   @unique
+  keyHash     String   @unique       // sha256 of the full key — secret is never stored
+  status      ApiKeyStatus @default(ACTIVE)
+  lastUsedAt  DateTime?
+  expiresAt   DateTime?
+  revokedAt   DateTime?
+  createdAt   DateTime @default(now())
+
+  usageDays   ApiUsageDaily[]
+  requests    ApiRequestLog[]
+
+  @@index([userId])
+  @@index([status])
+}
+
+model ApiUsageDaily {
+  id        String   @id @default(cuid())
+  apiKeyId  String
+  apiKey    ApiKey   @relation(fields: [apiKeyId], references: [id], onDelete: Cascade)
+  userId    String
+  user      User     @relation(fields: [userId], references: [id], onDelete: Cascade)
+  day       DateTime @db.Date
+  requests  Int      @default(0)
+  billableRequests Int @default(0)
+  errors    Int      @default(0)
+
+  @@unique([apiKeyId, day])
+  @@index([userId, day])
+}
+
+model ApiRequestLog {
+  id         String   @id @default(cuid())
+  apiKeyId   String?
+  apiKey     ApiKey?  @relation(fields: [apiKeyId], references: [id], onDelete: SetNull)
+  endpoint   String
+  method     String
+  statusCode Int
+  latencyMs  Int
+  billable   Boolean  @default(true)
+  ip         String?
+  userAgent  String?
+  requestId  String?
+  createdAt  DateTime @default(now())
+
+  @@index([apiKeyId, createdAt(sort: Desc)])
+  @@index([endpoint, createdAt(sort: Desc)])
+}
+
+model Subscription {
+  id             String   @id @default(cuid())
+  userId         String
+  user           User     @relation(fields: [userId], references: [id], onDelete: Cascade)
+  planId         String
+  plan           ApiPlan  @relation(fields: [planId], references: [id])
+  status         SubscriptionStatus @default(ACTIVE)
+  provider       String   @default("internal")   // stripe | internal
+  providerSubscriptionId String? @unique
+  currentPeriodStart DateTime @default(now())
+  currentPeriodEnd   DateTime
+  cancelAtPeriodEnd  Boolean @default(false)
+  canceledAt     DateTime?
+  trialEndsAt    DateTime?
+  createdAt      DateTime @default(now())
+  updatedAt      DateTime @updatedAt
+
+  payments Payment[]
+  invoices Invoice[]
+
+  @@index([userId, status])
+  @@index([status, currentPeriodEnd])
+}
+
+model Payment {
+  id            String   @id @default(cuid())
+  userId        String
+  user          User     @relation(fields: [userId], references: [id], onDelete: Cascade)
+  subscriptionId String?
+  subscription  Subscription? @relation(fields: [subscriptionId], references: [id])
+  amount        Decimal  @db.Decimal(12, 2)
+  currency      String   @default("USD")
+  status        PaymentStatus @default(PENDING)
+  provider      String
+  providerPaymentId String? @unique
+  failureReason String?
+  createdAt     DateTime @default(now())
+  updatedAt     DateTime @updatedAt
+
+  @@index([userId, createdAt(sort: Desc)])
+}
+
+model Invoice {
+  id            String   @id @default(cuid())
+  number        String   @unique
+  userId        String
+  user          User     @relation(fields: [userId], references: [id], onDelete: Cascade)
+  subscriptionId String?
+  subscription  Subscription? @relation(fields: [subscriptionId], references: [id])
+  amount        Decimal  @db.Decimal(12, 2)
+  tax           Decimal  @db.Decimal(12, 2) @default(0)
+  currency      String   @default("USD")
+  status        InvoiceStatus @default(OPEN)
+  periodStart   DateTime
+  periodEnd     DateTime
+  issuedAt      DateTime @default(now())
+  paidAt        DateTime?
+  lineItems     Json
+
+  @@index([userId, issuedAt(sort: Desc)])
+}
+
+model WebhookEvent {
+  id         String   @id @default(cuid())
+  provider   String
+  eventId    String
+  eventType  String
+  payload    Json
+  processedAt DateTime?
+  error      String?
+  receivedAt DateTime @default(now())
+
+  @@unique([provider, eventId])
+}
+
+// ─────────────────────────────── user features ───────────────────────────────
+
+model Favorite {
+  id        String   @id @default(cuid())
+  userId    String
+  user      User     @relation(fields: [userId], references: [id], onDelete: Cascade)
+  assetId   String
+  asset     Asset    @relation(fields: [assetId], references: [id], onDelete: Cascade)
+  createdAt DateTime @default(now())
+
+  @@unique([userId, assetId])
+}
+
+model Watchlist {
+  id        String   @id @default(cuid())
+  userId    String
+  user      User     @relation(fields: [userId], references: [id], onDelete: Cascade)
+  name      String
+  isDefault Boolean  @default(false)
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+
+  items WatchlistItem[]
+
+  @@unique([userId, name])
+}
+
+model WatchlistItem {
+  id          String   @id @default(cuid())
+  watchlistId String
+  watchlist   Watchlist @relation(fields: [watchlistId], references: [id], onDelete: Cascade)
+  assetId     String
+  asset       Asset    @relation(fields: [assetId], references: [id], onDelete: Cascade)
+  addedAt     DateTime @default(now())
+
+  @@unique([watchlistId, assetId])
+}
+
+model Notification {
+  id        String   @id @default(cuid())
+  userId    String
+  user      User     @relation(fields: [userId], references: [id], onDelete: Cascade)
+  type      NotificationType @default(SYSTEM)
+  title     String
+  body      String?
+  readAt    DateTime?
+  createdAt DateTime @default(now())
+
+  @@index([userId, readAt])
+}
+
+model AuditLog {
+  id        String   @id @default(cuid())
+  actorId   String?
+  actor     User?    @relation("AuditActor", fields: [actorId], references: [id], onDelete: SetNull)
+  action    String
+  target    String?
+  metadata  Json?
+  ip        String?
+  createdAt DateTime @default(now())
+
+  @@index([actorId, createdAt(sort: Desc)])
+  @@index([action, createdAt(sort: Desc)])
+}
+
+model SystemSetting {
+  key       String   @id
+  value     Json
+  updatedAt DateTime @updatedAt
+}

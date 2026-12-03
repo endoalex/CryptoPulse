@@ -1,0 +1,13 @@
+node_modules/
+dist/
+.next/
+coverage/
+*.log
+.env
+.env.local
+.env.*.local
+apps/api/.env
+apps/web/.env.local
+infra/nginx/certs/*.pem
+prisma/*.db
+.DS_Store

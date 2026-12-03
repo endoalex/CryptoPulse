@@ -1,0 +1,116 @@
+@tailwind base;
+@tailwind components;
+@tailwind utilities;
+
+:root {
+  --surface: 255 255 255;
+  --edge: 226 232 240;
+  --content: 9 13 22;
+  --muted: 100 116 139;
+  --bg: 248 250 252;
+  --panel: 255 255 255;
+  --panel-alt: 244 247 251;
+  color-scheme: light;
+}
+
+.dark {
+  --surface: 8 11 20;
+  --edge: 30 39 58;
+  --content: 232 238 248;
+  --muted: 138 152 176;
+  --bg: 5 7 13;
+  --panel: 11 15 26;
+  --panel-alt: 15 20 33;
+  color-scheme: dark;
+}
+
+* {
+  border-color: rgb(var(--edge));
+}
+
+html,
+body {
+  background: rgb(var(--bg));
+  color: rgb(var(--content));
+  font-feature-settings: 'ss01' 1, 'cv01' 1, 'tnum' 0;
+  -webkit-font-smoothing: antialiased;
+}
+
+body {
+  min-height: 100vh;
+  background-image: radial-gradient(60rem 30rem at 50% -20%, rgb(34 211 165 / 0.09), transparent 70%);
+  background-repeat: no-repeat;
+}
+
+.tnum {
+  font-variant-numeric: tabular-nums;
+  font-feature-settings: 'tnum' 1;
+}
+
+.panel {
+  background: rgb(var(--panel));
+  border: 1px solid rgb(var(--edge));
+  border-radius: 1rem;
+}
+
+.panel-alt {
+  background: rgb(var(--panel-alt));
+  border: 1px solid rgb(var(--edge));
+  border-radius: 1rem;
+}
+
+.hairline {
+  border-bottom: 1px solid rgb(var(--edge));
+}
+
+::selection {
+  background: rgb(34 211 165 / 0.28);
+}
+
+/* Scrollbars */
+::-webkit-scrollbar {
+  width: 10px;
+  height: 10px;
+}
+::-webkit-scrollbar-thumb {
+  background: rgb(var(--edge));
+  border-radius: 999px;
+}
+::-webkit-scrollbar-track {
+  background: transparent;
+}
+
+.skeleton {
+  position: relative;
+  overflow: hidden;
+  background: rgb(var(--panel-alt));
+  border-radius: 0.5rem;
+}
+.skeleton::after {
+  content: '';
+  position: absolute;
+  inset: 0;
+  transform: translateX(-100%);
+  background: linear-gradient(90deg, transparent, rgb(255 255 255 / 0.06), transparent);
+  animation: shimmer 1.6s infinite;
+}
+@keyframes shimmer {
+  100% {
+    transform: translateX(100%);
+  }
+}
+
+.focus-ring:focus-visible {
+  outline: 2px solid rgb(34 211 165 / 0.6);
+  outline-offset: 2px;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  *,
+  *::before,
+  *::after {
+    animation-duration: 0.01ms !important;
+    animation-iteration-count: 1 !important;
+    transition-duration: 0.01ms !important;
+  }
+}

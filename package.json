@@ -1,0 +1,25 @@
+{
+  "name": "cryptopulse",
+  "private": true,
+  "version": "1.0.0",
+  "description": "CryptoPulse - cryptocurrency market data platform and commercial API (Binance-only initial provider)",
+  "workspaces": ["apps/api", "apps/web", "packages/shared"],
+  "engines": { "node": ">=20.11" },
+  "scripts": {
+    "dev": "concurrently -n api,web -c cyan,magenta \"npm:dev:api\" \"npm:dev:web\"",
+    "dev:api": "npm --workspace @cryptopulse/api run start:dev",
+    "dev:web": "npm --workspace @cryptopulse/web run dev",
+    "build": "npm --workspace @cryptopulse/api run build && npm --workspace @cryptopulse/web run build",
+    "build:api": "npm --workspace @cryptopulse/api run build",
+    "build:web": "npm --workspace @cryptopulse/web run build",
+    "start:api": "npm --workspace @cryptopulse/api run start:prod",
+    "start:worker": "npm --workspace @cryptopulse/api run start:worker",
+    "start:web": "npm --workspace @cryptopulse/web run start",
+    "test": "npm --workspace @cryptopulse/api run test",
+    "test:e2e": "npm --workspace @cryptopulse/api run test:e2e",
+    "prisma:generate": "npm --workspace @cryptopulse/api run prisma:generate",
+    "prisma:migrate": "npm --workspace @cryptopulse/api run prisma:migrate",
+    "prisma:seed": "npm --workspace @cryptopulse/api run prisma:seed"
+  },
+  "devDependencies": { "concurrently": "9.1.0" }
+}
